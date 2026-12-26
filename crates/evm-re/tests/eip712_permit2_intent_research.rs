@@ -176,10 +176,10 @@ fn analyze_bytecode(code: &[u8]) -> SecurityReport {
                     selectors.insert(sel);
                 }
 
-                if let Some(addr) = decode_pushed_address(op, imm) {
-                    if addr == PERMIT2_CANONICAL {
-                        permit2_refs.push(pc);
-                    }
+                if let Some(addr) = decode_pushed_address(op, imm)
+                    && addr == PERMIT2_CANONICAL
+                {
+                    permit2_refs.push(pc);
                 }
 
                 pc = end;
