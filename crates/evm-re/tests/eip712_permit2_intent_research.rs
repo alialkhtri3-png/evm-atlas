@@ -3,8 +3,8 @@ use std::collections::BTreeSet;
 use std::time::Instant;
 
 const PERMIT2_CANONICAL: [u8; 20] = [
-    0x00, 0x00, 0x00, 0x00, 0x00, 0x22, 0xD4, 0x73, 0x03, 0x0F,
-    0x11, 0x6d, 0xDE, 0xE9, 0xF6, 0xB4, 0x3a, 0xC7, 0x8B, 0xA3,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x22, 0xD4, 0x73, 0x03, 0x0F, 0x11, 0x6d, 0xDE, 0xE9, 0xF6, 0xB4,
+    0x3a, 0xC7, 0x8B, 0xA3,
 ];
 
 const SEL_PERMIT2_TRANSFER_FROM: [u8; 4] = [0x36, 0xc7, 0x85, 0x16];
@@ -244,7 +244,8 @@ fn analyze_bytecode(code: &[u8]) -> SecurityReport {
         }
     }
 
-    let looks_like_intent = has_keccak && (has_staticcall || has_caller) && (has_sload || has_sstore || has_timestamp);
+    let looks_like_intent =
+        has_keccak && (has_staticcall || has_caller) && (has_sload || has_sstore || has_timestamp);
     let order_replay_guarded = has_keccak && has_sload && has_jumpi && has_sstore;
     let deadline_guarded = has_timestamp;
 
@@ -276,7 +277,12 @@ fn analyze_bytecode(code: &[u8]) -> SecurityReport {
         });
     }
 
-    findings.sort_by(|a, b| a.severity.cmp(&b.severity).then(a.offset.cmp(&b.offset)).then(a.code.cmp(b.code)));
+    findings.sort_by(|a, b| {
+        a.severity
+            .cmp(&b.severity)
+            .then(a.offset.cmp(&b.offset))
+            .then(a.code.cmp(b.code))
+    });
 
     let classification = if has_seaport {
         ContractKind::SeaportMarketplace
@@ -322,7 +328,12 @@ fn vulnerable_router_calldataload_from_flagged_critical() {
 
     let report = analyze_bytecode(&code);
     assert_eq!(report.classification, ContractKind::Permit2Consumer);
-    assert!(report.findings.iter().any(|f| f.severity == Severity::Critical && f.code == "ArbitraryPermit2FromDrain"));
+    assert!(
+        report
+            .findings
+            .iter()
+            .any(|f| f.severity == Severity::Critical && f.code == "ArbitraryPermit2FromDrain")
+    );
 }
 
 #[test]
@@ -380,7 +391,12 @@ fn vulnerable_intent_missing_replay_guard() {
     let code = vec![0x33, 0x20, 0x42, 0xfa];
     let report = analyze_bytecode(&code);
     assert!(!report.order_replay_guarded);
-    assert!(report.findings.iter().any(|f| f.code == "MissingOrderReplayGuard" && f.severity == Severity::Critical));
+    assert!(
+        report
+            .findings
+            .iter()
+            .any(|f| f.code == "MissingOrderReplayGuard" && f.severity == Severity::Critical)
+    );
 }
 
 #[test]
@@ -388,7 +404,12 @@ fn vulnerable_intent_missing_deadline() {
     let code = vec![0x33, 0x20, 0x54, 0x57, 0x55, 0xfa];
     let report = analyze_bytecode(&code);
     assert!(!report.deadline_guarded);
-    assert!(report.findings.iter().any(|f| f.code == "MissingOrderDeadline" && f.severity == Severity::Medium));
+    assert!(
+        report
+            .findings
+            .iter()
+            .any(|f| f.code == "MissingOrderDeadline" && f.severity == Severity::Medium)
+    );
 }
 
 #[test]
@@ -407,7 +428,12 @@ fn seaport_fulfill_order_missing_caller_guard() {
     push_sel(&mut code, SEL_SEAPORT_FULFILL_ORDER);
     let report = analyze_bytecode(&code);
     assert_eq!(report.classification, ContractKind::SeaportMarketplace);
-    assert!(report.findings.iter().any(|f| f.code == "MissingReactorCallerGuard"));
+    assert!(
+        report
+            .findings
+            .iter()
+            .any(|f| f.code == "MissingReactorCallerGuard")
+    );
 }
 
 #[test]
